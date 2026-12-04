@@ -1,5 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { I18N } from './data/i18n';
 import { initCleanUrlHandler } from './utils/navigation';
 import Gallery from './components/Gallery';
@@ -94,6 +95,7 @@ export function App() {
   return (
     <ClickSpark sparkColor="#f59e0b" sparkSize={8} sparkCount={8} duration={450}>
       <div className={`app-root lang-${lang}`}>
+        <Analytics />
         <Routes>
           <Route path="/" element={<MainPage lang={lang} setLang={setLang} t={t} />} />
           <Route 

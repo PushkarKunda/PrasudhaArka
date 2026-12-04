@@ -386,6 +386,44 @@
   font-weight: 600;
 }
 
+.form-error-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.form-error-notice a {
+  color: #b91c1c;
+  text-decoration: underline;
+}
+
+.inquiry-notes {
+  min-height: 64px;
+  resize: vertical;
+  overflow: auto;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .form-error-notice {
+  background: rgba(127, 29, 29, 0.25);
+  border-color: #7f1d1d;
+  color: #fecaca;
+}
+
+[data-theme="dark"] .form-error-notice a {
+  color: #fca5a5;
+}
+
 /* Focus ring belongs on the whole chip, not the tiny radio inside it */
 .dealer-chip:focus-within {
   outline: 2px solid var(--gold-500, #f59e0b);

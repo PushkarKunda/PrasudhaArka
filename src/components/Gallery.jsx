@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Images, Play, X } from 'lucide-react';
 
@@ -190,6 +190,11 @@ export const Gallery = ({ lang, t }) => {
 
   const selectedIndex = filteredItems.findIndex((item) => item.id === selectedItemId);
   const selectedItem = selectedIndex >= 0 ? filteredItems[selectedIndex] : null;
+  // Derive "open" from the resolved item, not the raw id: if the open item is
+  // deleted from Firestore, selectedItem becomes null while selectedItemId is
+  // still set. Using the id would leave the page scroll-locked and skip focus
+  // restoration.
+  const isLightboxOpen = Boolean(selectedItem);
 
   const animationTransition = prefersReducedMotion
     ? { duration: 0 }
@@ -205,17 +210,21 @@ export const Gallery = ({ lang, t }) => {
     setSelectedItemId(id);
   };
 
-  const closeLightbox = () => setSelectedItemId(null);
+  const closeLightbox = useCallback(() => setSelectedItemId(null), []);
 
-  const moveLightbox = (direction) => {
+  const moveLightbox = useCallback((direction) => {
     if (!filteredItems.length) return;
 
     setSelectedItemId((currentId) => {
       const currentIndex = filteredItems.findIndex((item) => item.id === currentId);
-      const nextIndex = (currentIndex + direction + filteredItems.length) % filteredItems.length;
+      // If the current id is stale (e.g. its item was just deleted), restart
+      // from the beginning/end instead of landing on an unrelated neighbour.
+      const nextIndex = currentIndex === -1
+        ? (direction > 0 ? 0 : filteredItems.length - 1)
+        : (currentIndex + direction + filteredItems.length) % filteredItems.length;
       return filteredItems[nextIndex].id;
     });
-  };
+  }, [filteredItems]);
 
   const handleFilterKeyDown = (event, index) => {
     let nextIndex = null;
@@ -238,8 +247,17 @@ export const Gallery = ({ lang, t }) => {
     }
   };
 
+  // If the open item disappears (deleted in Firestore, or filtered out), clear
+  // the stale id so the lightbox and the next open start from a clean state.
   useEffect(() => {
-    if (!selectedItemId) return undefined;
+    // Deliberate one-shot reset when the open item disappears; the guard
+    // prevents a render loop.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (selectedItemId && !selectedItem) setSelectedItemId(null);
+  }, [selectedItemId, selectedItem]);
+
+  useEffect(() => {
+    if (!isLightboxOpen) return undefined;
 
     const previousBodyOverflow = document.body.style.overflow;
     const previousHtmlOverflow = document.documentElement.style.overflow;
@@ -252,14 +270,23 @@ export const Gallery = ({ lang, t }) => {
       previouslyFocusedRef.current?.focus?.();
       previouslyFocusedRef.current = null;
     };
-  }, [Boolean(selectedItemId)]);
+  }, [isLightboxOpen]);
 
+  // Focus the close button only when the dialog opens. Arrow navigation
+  // changes selectedItemId, and re-running this on every slide would steal
+  // focus from the previous/next controls the visitor just clicked.
   useEffect(() => {
-    if (!selectedItem) return undefined;
+    if (!isLightboxOpen) return undefined;
 
     const focusCloseButton = window.requestAnimationFrame(() => {
       closeButtonRef.current?.focus();
     });
+
+    return () => window.cancelAnimationFrame(focusCloseButton);
+  }, [isLightboxOpen]);
+
+  useEffect(() => {
+    if (!isLightboxOpen) return undefined;
 
     const handleDialogKeyDown = (event) => {
       if (event.key === 'Escape') {
@@ -300,11 +327,8 @@ export const Gallery = ({ lang, t }) => {
     };
 
     document.addEventListener('keydown', handleDialogKeyDown);
-    return () => {
-      window.cancelAnimationFrame(focusCloseButton);
-      document.removeEventListener('keydown', handleDialogKeyDown);
-    };
-  }, [selectedItemId, selectedItem]);
+    return () => document.removeEventListener('keydown', handleDialogKeyDown);
+  }, [isLightboxOpen, closeLightbox, moveLightbox]);
 
   const handleTouchStart = (event) => {
     touchStartXRef.current = event.changedTouches[0].clientX;

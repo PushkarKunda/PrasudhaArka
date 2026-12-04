@@ -41,6 +41,27 @@ export const SolarCalculator = ({ lang, t }) => {
     return calculateSolarPlan(effectiveUnits, state, propType, panelType);
   }, [effectiveUnits, state, propType, panelType]);
 
+  const isTe = lang === 'te';
+
+  // "Zero bill" is only true when solar covers every unit, and even then the
+  // fixed charges/meter rent remain. Show the actual remaining bill instead of
+  // claiming a zero bill whenever there is some saving.
+  const offsetCoverageText = solarPlan.offsetPct >= 100
+    ? (isTe ? '100% యూనిట్లు సోలార్ కవరేజ్' : '100% unit offset')
+    : (isTe
+        ? `${solarPlan.offsetPct}% యూనిట్లు సోలార్ కవరేజ్`
+        : `${solarPlan.offsetPct}% unit offset`);
+  const remainingBillText = isTe
+    ? `సోలార్ తర్వాత మిగిలిన బిల్లు: ₹${solarPlan.netBillWithSolar.toLocaleString('en-IN')}/నెల`
+    : `Remaining bill after solar: ₹${solarPlan.netBillWithSolar.toLocaleString('en-IN')}/mo`;
+  const roiSummary = solarPlan.monthlySavings > 0
+    ? (isTe
+        ? `ROI కాలం: ~${solarPlan.paybackYears} సంవత్సరాలు • ${offsetCoverageText} • ${remainingBillText}`
+        : `ROI Timeline: ~${solarPlan.paybackYears} Years • ${offsetCoverageText} • ${remainingBillText}`)
+    : (isTe
+        ? 'ROI అంచనా వేయడానికి నెలవారీ ఆదా చాలా తక్కువగా ఉంది'
+        : 'Monthly savings too low to estimate an ROI timeline');
+
   // Sync state changes between category and panel type
   const handlePropTypeChange = (newType) => {
     setPropType(newType);
@@ -53,7 +74,6 @@ export const SolarCalculator = ({ lang, t }) => {
 
   const handleSendWhatsAppPlan = () => {
     const dealerInfo = DEALERS[selectedDealer] || DEALERS.sudhakar;
-    const isTe = lang === 'te';
 
     let msg;
     if (isTe) {
@@ -118,7 +138,7 @@ export const SolarCalculator = ({ lang, t }) => {
           >
             {/* 1. State Selector */}
             <div className="form-group-block">
-              <label className="calc-field-label">Select State:</label>
+              <label className="calc-field-label">{t.lblSelectState}</label>
               <div className="state-pills-row">
                 <button
                   type="button"
@@ -143,7 +163,9 @@ export const SolarCalculator = ({ lang, t }) => {
 
             {/* 2. Connection Category */}
             <div className="form-group-block">
-              <label className="calc-field-label">Connection Category (Tariff Category):</label>
+              <label className="calc-field-label">
+                {isTe ? 'కనెక్షన్ వర్గం (టారిఫ్ వర్గం):' : 'Connection Category (Tariff Category):'}
+              </label>
               <div className="cat-selector-grid-3">
                 <button
                   type="button"
@@ -151,8 +173,8 @@ export const SolarCalculator = ({ lang, t }) => {
                   aria-pressed={propType === 'residential'}
                   onClick={() => handlePropTypeChange('residential')}
                 >
-                  <span className="cat-pill-tag green-tag">CAT-1 (SUBSIDY ELIGIBLE)</span>
-                  <span className="cat-card-text">Residential (Home)</span>
+                  <span className="cat-pill-tag green-tag">{isTe ? 'CAT-1 (సబ్సిడీ అర్హత)' : 'CAT-1 (SUBSIDY ELIGIBLE)'}</span>
+                  <span className="cat-card-text">{isTe ? 'నివాస గృహం' : 'Residential (Home)'}</span>
                 </button>
 
                 <button
@@ -161,8 +183,8 @@ export const SolarCalculator = ({ lang, t }) => {
                   aria-pressed={propType === 'commercial'}
                   onClick={() => handlePropTypeChange('commercial')}
                 >
-                  <span className="cat-pill-tag grey-tag">CAT-2 (NO SUBSIDY)</span>
-                  <span className="cat-card-text">Commercial (Shop/Office)</span>
+                  <span className="cat-pill-tag grey-tag">{isTe ? 'CAT-2 (సబ్సిడీ లేదు)' : 'CAT-2 (NO SUBSIDY)'}</span>
+                  <span className="cat-card-text">{isTe ? 'వాణిజ్యం (షాప్/ఆఫీస్)' : 'Commercial (Shop/Office)'}</span>
                 </button>
 
                 <button
@@ -171,8 +193,8 @@ export const SolarCalculator = ({ lang, t }) => {
                   aria-pressed={propType === 'farm'}
                   onClick={() => handlePropTypeChange('farm')}
                 >
-                  <span className="cat-pill-tag grey-tag">CAT-3 (NO SUBSIDY)</span>
-                  <span className="cat-card-text">Industry / Agriculture</span>
+                  <span className="cat-pill-tag grey-tag">{isTe ? 'CAT-3 (సబ్సిడీ లేదు)' : 'CAT-3 (NO SUBSIDY)'}</span>
+                  <span className="cat-card-text">{isTe ? 'పరిశ్రమ / వ్యవసాయం' : 'Industry / Agriculture'}</span>
                 </button>
               </div>
             </div>
@@ -180,11 +202,11 @@ export const SolarCalculator = ({ lang, t }) => {
             {/* 3. Solar Panel Type (DCR vs NON-DCR) */}
             <div className="form-group-block">
               <div className="field-header-row">
-                <label className="calc-field-label">Solar Panel Type (DCR / NON-DCR):</label>
+                <label className="calc-field-label">{t.lblPanelChoice} (DCR / NON-DCR)</label>
                 <span className={`panel-status-pill ${propType === 'residential' && panelType === 'dcr' ? 'active' : 'inactive'}`}>
                   {propType === 'residential' && panelType === 'dcr'
-                    ? '✓ Cat-1: DCR Only (Govt Subsidy Eligible)'
-                    : 'NON-DCR: No Subsidy'}
+                    ? (isTe ? '✓ Cat-1: DCR మాత్రమే (ప్రభుత్వ సబ్సిడీ అర్హత)' : '✓ Cat-1: DCR Only (Govt Subsidy Eligible)')
+                    : (isTe ? 'NON-DCR: సబ్సిడీ లేదు' : 'NON-DCR: No Subsidy')}
                 </span>
               </div>
 
@@ -199,8 +221,8 @@ export const SolarCalculator = ({ lang, t }) => {
                 >
                   <span className="flag-icon-wrap">🇮🇳</span>
                   <div className="panel-choice-info">
-                    <strong className="panel-title">DCR Panels</strong>
-                    <span className="panel-desc">PM Surya Ghar Subsidy Available</span>
+                    <strong className="panel-title">{isTe ? 'DCR ప్యానెల్స్' : 'DCR Panels'}</strong>
+                    <span className="panel-desc">{isTe ? 'PM సూర్య ఘర్ సబ్సిడీ అందుబాటులో' : 'PM Surya Ghar Subsidy Available'}</span>
                   </div>
                 </button>
 
@@ -212,8 +234,8 @@ export const SolarCalculator = ({ lang, t }) => {
                 >
                   <span className="flag-icon-wrap globe-icon">🌐</span>
                   <div className="panel-choice-info">
-                    <strong className="panel-title">NON-DCR Panels</strong>
-                    <span className="panel-desc">Commercial / Cost-Effective (No Subsidy)</span>
+                    <strong className="panel-title">{isTe ? 'NON-DCR ప్యానెల్స్' : 'NON-DCR Panels'}</strong>
+                    <span className="panel-desc">{isTe ? 'వాణిజ్యం / తక్కువ ఖర్చు (సబ్సిడీ లేదు)' : 'Commercial / Cost-Effective (No Subsidy)'}</span>
                   </div>
                 </button>
               </div>
@@ -228,7 +250,7 @@ export const SolarCalculator = ({ lang, t }) => {
                   aria-pressed={calcMode === 'units'}
                   onClick={() => setCalcMode('units')}
                 >
-                  Units
+                  {isTe ? 'యూనిట్లు' : 'Units'}
                 </button>
                 <button
                   type="button"
@@ -236,7 +258,7 @@ export const SolarCalculator = ({ lang, t }) => {
                   aria-pressed={calcMode === 'meter'}
                   onClick={() => setCalcMode('meter')}
                 >
-                  Meter Reading
+                  {isTe ? 'మీటర్ రీడింగ్' : 'Meter Reading'}
                 </button>
                 <button
                   type="button"
@@ -244,7 +266,7 @@ export const SolarCalculator = ({ lang, t }) => {
                   aria-pressed={calcMode === 'bill'}
                   onClick={() => setCalcMode('bill')}
                 >
-                  Bill Amount (₹)
+                  {isTe ? 'బిల్లు మొత్తం (₹)' : 'Bill Amount (₹)'}
                 </button>
               </div>
 
@@ -252,7 +274,7 @@ export const SolarCalculator = ({ lang, t }) => {
               {calcMode === 'units' && (
                 <div className="calc-slider-box">
                   <div className="slider-label-row">
-                    <span className="slider-left-label">Monthly Consumption (Units)</span>
+                    <span className="slider-left-label">{t.lblUnitsPerMonth}</span>
                     <div className="slider-val-badge">
                       <input 
                         type="number" 
@@ -297,7 +319,7 @@ export const SolarCalculator = ({ lang, t }) => {
                 <div className="calc-slider-box">
                   <div className="meter-reading-grid">
                     <div className="meter-input-cell">
-                      <label htmlFor="calc-current-reading">Current Reading:</label>
+                      <label htmlFor="calc-current-reading">{isTe ? 'ప్రస్తుత రీడింగ్:' : 'Current Reading:'}</label>
                       <input
                         id="calc-current-reading"
                         type="number"
@@ -313,7 +335,7 @@ export const SolarCalculator = ({ lang, t }) => {
                       />
                     </div>
                     <div className="meter-input-cell">
-                      <label htmlFor="calc-prev-reading">Previous Reading:</label>
+                      <label htmlFor="calc-prev-reading">{isTe ? 'గత రీడింగ్:' : 'Previous Reading:'}</label>
                       <input
                         id="calc-prev-reading"
                         type="number"
@@ -330,8 +352,8 @@ export const SolarCalculator = ({ lang, t }) => {
                     </div>
                   </div>
                   <div className="meter-diff-badge">
-                    <span>Calculated Monthly Units:</span>
-                    <strong className="text-gold">{effectiveUnits} units</strong>
+                    <span>{isTe ? 'లెక్కించిన నెలవారీ యూనిట్లు:' : 'Calculated Monthly Units:'}</span>
+                    <strong className="text-gold">{effectiveUnits} {isTe ? 'యూనిట్లు' : 'units'}</strong>
                   </div>
                 </div>
               )}
@@ -340,7 +362,7 @@ export const SolarCalculator = ({ lang, t }) => {
               {calcMode === 'bill' && (
                 <div className="calc-slider-box">
                   <div className="slider-label-row">
-                    <span className="slider-left-label">Monthly Power Bill (₹)</span>
+                    <span className="slider-left-label">{t.lblBillAmount}</span>
                     <div className="slider-val-badge">
                       <span className="rupee-sym-blue">₹</span>
                       <input 
@@ -382,28 +404,28 @@ export const SolarCalculator = ({ lang, t }) => {
             </div>
 
             {/* Current DISCOM Bill & Tariff Breakdown Summary */}
-            <div className="discom-tariff-box">
+            <div className="discom-tariff-box" role="group" aria-label={t.resBillHeading}>
               <div className="tariff-box-header">
                 <span className="tariff-header-title">
                   {state === 'AP' ? 'AP TARIFF (APCPDCL / APSPDCL)' : 'TELANGANA TARIFF (TSSPDCL)'}
                 </span>
                 <span className="tariff-rate-badge">
-                  Avg: ₹{tariffResult.effectiveRate} / unit
+                  {isTe ? 'సగటు' : 'Avg'}: ₹{tariffResult.effectiveRate} / {isTe ? 'యూనిట్' : 'unit'}
                 </span>
               </div>
 
               <div className="tariff-data-row">
-                <span>Energy Charges (Telescopic Slabs):</span>
+                <span>{t.energyChargesLabel}</span>
                 <strong>₹{tariffResult.energyCharges.toLocaleString('en-IN')}</strong>
               </div>
 
               <div className="tariff-data-row">
-                <span>Fixed + Meter + Duty + FAC:</span>
+                <span>{t.otherChargesLabel}</span>
                 <strong>₹{tariffResult.otherCharges.toLocaleString('en-IN')}</strong>
               </div>
 
               <div className="tariff-total-highlight-row">
-                <span className="total-label">Current Monthly Electricity Bill:</span>
+                <span className="total-label">{t.totalBillLabel}</span>
                 <span className="total-amount-blue">₹{tariffResult.totalBill.toLocaleString('en-IN')}</span>
               </div>
             </div>
@@ -416,35 +438,35 @@ export const SolarCalculator = ({ lang, t }) => {
             size={400}
           >
             <div className="dark-card-header">
-              <h3 className="dark-card-title">Your Solar Estimate & Returns</h3>
+              <h3 className="dark-card-title">{isTe ? 'మీ సోలార్ అంచనా & లాభాలు' : 'Your Solar Estimate & Returns'}</h3>
               <span className="dark-card-pill-tag">
-                {state} • {tariffResult.load} KW LOAD • {panelType.toUpperCase()}
+                {state} • {tariffResult.load} KW {isTe ? 'లోడ్' : 'LOAD'} • {panelType.toUpperCase()}
               </span>
             </div>
 
             {/* 4 Metric Cards Grid (2x2) */}
             <div className="dark-metrics-grid">
               <div className="dark-metric-box">
-                <div className="dark-metric-label">RECOMMENDED SOLAR SIZE</div>
+                <div className="dark-metric-label">{t.recSolarLabel}</div>
                 <div className="dark-metric-val">{solarPlan.recKw} kW</div>
               </div>
 
               <div className="dark-metric-box gold-border">
-                <div className="dark-metric-label">CENTRAL GOVT SUBSIDY</div>
+                <div className="dark-metric-label">{t.subsidyAmountLabel}</div>
                 <div className="dark-metric-val text-gold">
                   <CountUp to={solarPlan.subsidy} prefix="₹" duration={1} separator="," />
                 </div>
               </div>
 
               <div className="dark-metric-box">
-                <div className="dark-metric-label">REQUIRED ROOF SPACE</div>
+                <div className="dark-metric-label">{t.roofSpaceLabel}</div>
                 <div className="dark-metric-val">{solarPlan.spaceDisplay}</div>
               </div>
 
               <div className="dark-metric-box green-border">
-                <div className="dark-metric-label">MONTHLY POWER SAVINGS</div>
+                <div className="dark-metric-label">{t.monthlySavingsLabel}</div>
                 <div className="dark-metric-val text-green">
-                  <CountUp to={solarPlan.monthlySavings} prefix="₹" suffix="/mo" duration={1} separator="," />
+                  <CountUp to={solarPlan.monthlySavings} prefix="₹" suffix={isTe ? '/నెల' : '/mo'} duration={1} separator="," />
                 </div>
               </div>
             </div>
@@ -452,28 +474,28 @@ export const SolarCalculator = ({ lang, t }) => {
             {/* Financial 2x2 Box */}
             <div className="dark-finance-specs-box">
               <div className="finance-spec-cell">
-                <span className="fin-lbl">Unit Cost (DCR)</span>
+                <span className="fin-lbl">{isTe ? 'యూనిట్ ఖర్చు' : 'Unit Cost'} ({panelType.toUpperCase()})</span>
                 <span className="fin-amt">₹{solarPlan.unitCost.toLocaleString('en-IN')}</span>
               </div>
               <div className="finance-spec-cell">
-                <span className="fin-lbl">Max Loan</span>
+                <span className="fin-lbl">{isTe ? 'గరిష్ట లోన్' : 'Max Loan'}</span>
                 <span className="fin-amt">₹{solarPlan.maxLoan.toLocaleString('en-IN')}</span>
               </div>
               <div className="finance-spec-cell">
-                <span className="fin-lbl">Est. EMI</span>
-                <span className="fin-emi-tag">₹{solarPlan.estEmi.toLocaleString('en-IN')} / mo</span>
+                <span className="fin-lbl">{isTe ? 'అంచనా EMI' : 'Est. EMI'}</span>
+                <span className="fin-emi-tag">₹{solarPlan.estEmi.toLocaleString('en-IN')} / {isTe ? 'నెల' : 'mo'}</span>
               </div>
               <div className="finance-spec-cell">
-                <span className="fin-lbl">Power Gen.</span>
-                <span className="fin-amt">{solarPlan.powerGenDay} units/day</span>
+                <span className="fin-lbl">{isTe ? 'విద్యుత్ ఉత్పత్తి' : 'Power Gen.'}</span>
+                <span className="fin-amt">{solarPlan.powerGenDay} {isTe ? 'యూనిట్లు/రోజు' : 'units/day'}</span>
               </div>
             </div>
 
             {/* Solar Generation & Offset Bar */}
             <div className="dark-offset-bar-section">
               <div className="offset-text-flex">
-                <span>Solar Generation: <strong>{solarPlan.solarMonthlyGen} units/mo</strong></span>
-                <span>Offset: <strong>{solarPlan.offsetPct}%</strong></span>
+                <span>{isTe ? 'సోలార్ ఉత్పత్తి:' : 'Solar Generation:'} <strong>{solarPlan.solarMonthlyGen} {isTe ? 'యూనిట్లు/నెల' : 'units/mo'}</strong></span>
+                <span>{isTe ? 'ఆఫ్సెట్:' : 'Offset:'} <strong>{solarPlan.offsetPct}%</strong></span>
               </div>
               <div className="offset-bar-bg-track">
                 <div className="offset-bar-cyan-fill" style={{ width: `${solarPlan.offsetPct}%` }}></div>
@@ -483,12 +505,8 @@ export const SolarCalculator = ({ lang, t }) => {
             {/* 25-Year Lifetime Savings Banner with CountUp */}
             <div className="dark-lifetime-banner">
               <div className="lifetime-info-col">
-                <h4 className="lifetime-heading">Estimated 25-Year Lifetime Electricity Savings:</h4>
-                <p className="lifetime-subtext">
-                  {solarPlan.monthlySavings > 0
-                    ? `ROI Timeline: ~${solarPlan.paybackYears} Years • Zero Electricity Bill Thereafter`
-                    : 'Monthly savings too low to estimate an ROI timeline'}
-                </p>
+                <h4 className="lifetime-heading">{t.lifetime25YrLabel}</h4>
+                <p className="lifetime-subtext">{roiSummary}</p>
               </div>
               <div className="lifetime-val-blue">
                 <CountUp to={solarPlan.lifetimeSavings} prefix="₹" duration={1} separator="," />
@@ -502,7 +520,7 @@ export const SolarCalculator = ({ lang, t }) => {
                 className="dark-calc-whatsapp-btn"
               >
                 <WhatsAppIcon size={20} />
-                <span>Send This Plan to WhatsApp for Quotation</span>
+                <span>{t.btnSendCalcWhatsApp}</span>
               </button>
             </Magnet>
           </SpotlightCard>

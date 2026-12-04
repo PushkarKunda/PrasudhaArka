@@ -22,6 +22,8 @@ export const ContactSection = ({ lang, t }) => {
   });
 
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
+  const [manualWhatsAppUrl, setManualWhatsAppUrl] = useState('');
 
   React.useEffect(() => {
     const handlePrefill = (event) => {
@@ -68,8 +70,27 @@ export const ContactSection = ({ lang, t }) => {
         `------------------------------------\n` +
         `Hello ${dealerInfo.name}, please contact me regarding this rooftop solar installation.`;
 
-    window.open(getWhatsAppUrl(dealerId, msg), '_blank', 'noopener,noreferrer');
-    setFormSubmitted(true);
+    // Do not pass "noopener,noreferrer" here: browsers return null for
+    // window.open() with noopener, so we could not distinguish a successful
+    // popup from a blocked one. Open first, then sever the opener reference.
+    const whatsappUrl = getWhatsAppUrl(dealerId, msg);
+    const opened = window.open(whatsappUrl, '_blank');
+
+    if (opened) {
+      try {
+        opened.opener = null;
+      } catch {
+        // The new tab may already be closed; nothing else to do.
+      }
+      setFormSubmitted(true);
+      setSubmitError(false);
+      setManualWhatsAppUrl('');
+    } else {
+      // Popup blocked: keep the success notice hidden and offer a direct link.
+      setFormSubmitted(false);
+      setSubmitError(true);
+      setManualWhatsAppUrl(whatsappUrl);
+    }
   };
 
   return (
@@ -194,9 +215,27 @@ export const ContactSection = ({ lang, t }) => {
                 <CheckCircle2 size={16} aria-hidden="true" />
                 <span>
                   {lang === 'te'
-                    ? 'మీ విజ్ఞప్తి పంపబడింది — మేము త్వరలో మిమ్మల్ని సంప్రదిస్తాము.'
-                    : 'Your inquiry has been sent — we will contact you shortly.'}
+                    ? 'వాట్సాప్ తెరవబడింది — మీ విజ్ఞప్తిని పంపడానికి Send నొక్కండి.'
+                    : 'WhatsApp opened — press Send to deliver your inquiry.'}
                 </span>
+              </p>
+            )}
+
+            {submitError && (
+              <p role="alert" className="form-error-notice">
+                <span>
+                  {lang === 'te'
+                    ? 'మీ బ్రౌజర్ వాట్సాప్ విండోను నిరోధించింది.'
+                    : 'Your browser blocked the WhatsApp window.'}
+                </span>
+                <a
+                  href={manualWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setSubmitError(false)}
+                >
+                  {lang === 'te' ? 'వాట్సాప్ తెరవండి' : 'Open WhatsApp'}
+                </a>
               </p>
             )}
 
@@ -275,6 +314,21 @@ export const ContactSection = ({ lang, t }) => {
                     </option>
                   </select>
                 </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="inquiry-notes" className="form-label">
+                  {lang === 'te' ? 'అదనపు వివరాలు (ఐచ్ఛికం):' : 'Additional Notes (optional):'}
+                </label>
+                <textarea
+                  id="inquiry-notes"
+                  rows={2}
+                  maxLength={500}
+                  className="custom-input inquiry-notes"
+                  placeholder={lang === 'te' ? 'ఉదా: నెలవారీ బిల్లు ₹3,000, 3 kW కావాలి...' : 'e.g. Monthly bill ₹3,000, need 3 kW...'}
+                  value={formState.notes}
+                  onChange={(e) => setFormState({ ...formState, notes: e.target.value })}
+                />
               </div>
 
               <fieldset className="form-group form-fieldset">

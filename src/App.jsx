@@ -56,6 +56,7 @@ function MainPage({ lang, setLang, t }) {
     <>
       <a className="skip-link" href="#main-content">{t.skipToContent}</a>
       <Navbar lang={lang} setLang={setLang} t={t} />
+      <div className="lg-scroll-edge" aria-hidden="true" />
       <main id="main-content" tabIndex={-1}>
         <Hero lang={lang} t={t} />
         <BrandShowcase lang={lang} t={t} />

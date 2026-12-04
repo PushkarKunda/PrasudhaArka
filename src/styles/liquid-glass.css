@@ -1,0 +1,429 @@
+/* ==========================================================================
+   LIQUID GLASS THEME — functional chrome layer
+   --------------------------------------------------------------------------
+   Applied only to navigation, floating controls, sheets and dialogs. Content
+   cards stay opaque (Apple's rule: glass is for the chrome, never for a card
+   of content).
+
+   Toggle the whole theme from index.html:
+       <html lang="te" data-glass="on">
+   Remove data-glass (or set it to "off") to fall back to the solid chrome.
+
+   The material is tuned to the solar palette: a warm white tint, gold accents,
+   a specular rim and a top sheen. Real refraction is opt-in per element via
+   data-refract (see /assets/refraction.js).
+   ========================================================================== */
+
+:root {
+  --site-header-h: 92px;
+
+  --lg-glass:        rgba(255, 255, 255, 0.72);
+  --lg-glass-strong: rgba(255, 255, 255, 0.86);
+  --lg-glass-solid:  rgba(255, 255, 255, 0.96);
+  --lg-warm:         rgba(255, 251, 235, 0.55);
+  --lg-rim-1:        rgba(255, 255, 255, 0.95);
+  --lg-rim-2:        rgba(255, 255, 255, 0.28);
+  --lg-rim-3:        rgba(255, 255, 255, 0.62);
+  --lg-edge:         rgba(15, 23, 42, 0.08);
+  --lg-blur:         saturate(180%) blur(22px);
+  --lg-blur-soft:    saturate(160%) blur(14px);
+  --lg-sheen:        0.34;
+  --lg-ease:         cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1280px) { :root { --site-header-h: 96px; } }
+@media (max-width: 1024px) { :root { --site-header-h: 72px; } }
+@media (max-width: 480px)  { :root { --site-header-h: 64px; } }
+
+/* --------------------------------------------------------------------------
+   Shared material for every rounded glass surface
+   -------------------------------------------------------------------------- */
+
+[data-glass="on"] .mobile-popup-card,
+[data-glass="on"] .floating-dealer-modal,
+[data-glass="on"] .floating-scroll-top-btn,
+[data-glass="on"] .floating-whatsapp-btn,
+[data-glass="on"] .lang-toggle-btn,
+[data-glass="on"] .mobile-menu-toggle,
+[data-glass="on"] .mobile-popup-lang-btn,
+[data-glass="on"] .mobile-popup-close-btn {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Rim: brightest upper-left, faint across the middle, picking up lower-right.
+   A uniform 1px border reads as a sticker; this uneven bevel reads as glass. */
+[data-glass="on"] .mobile-popup-card::before,
+[data-glass="on"] .floating-dealer-modal::before,
+[data-glass="on"] .floating-scroll-top-btn::before,
+[data-glass="on"] .floating-whatsapp-btn::before,
+[data-glass="on"] .lang-toggle-btn::before,
+[data-glass="on"] .mobile-menu-toggle::before,
+[data-glass="on"] .mobile-popup-lang-btn::before,
+[data-glass="on"] .mobile-popup-close-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--lg-rim-1) 0%, var(--lg-rim-2) 45%, var(--lg-rim-3) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Specular sheen — the detail that separates Liquid Glass from plain blur. */
+[data-glass="on"] .mobile-popup-card::after,
+[data-glass="on"] .floating-dealer-modal::after,
+[data-glass="on"] .floating-scroll-top-btn::after,
+[data-glass="on"] .floating-whatsapp-btn::after,
+[data-glass="on"] .lang-toggle-btn::after,
+[data-glass="on"] .mobile-menu-toggle::after,
+[data-glass="on"] .mobile-popup-lang-btn::after,
+[data-glass="on"] .mobile-popup-close-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, var(--lg-sheen)) 0%,
+    rgba(255, 255, 255, calc(var(--lg-sheen) * 0.2)) 34%,
+    transparent 62%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Header / toolbar
+   -------------------------------------------------------------------------- */
+
+[data-glass="on"] .site-header {
+  transform: none;
+  background: var(--lg-glass) !important;
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-bottom: 0.5px solid var(--lg-edge);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: background-color 0.25s var(--lg-ease), box-shadow 0.25s var(--lg-ease);
+}
+
+[data-glass="on"] .site-header.header-scrolled {
+  background: var(--lg-glass-strong) !important;
+  border-bottom-color: rgba(245, 158, 11, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+/* The supplied logo is a JPG with a white background. Give it a deliberate
+   glass plate so it reads as a logo tile instead of a white rectangle floating
+   on the translucent bar. Negative margins keep the header layout unchanged. */
+[data-glass="on"] .brand-logo-container {
+  margin: -2px -8px;
+  padding: 2px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 0.5px 0 #ffffff,
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7),
+    0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+[data-glass="on"] .mobile-popup-brand {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 0.5px 0 #ffffff,
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7),
+    0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+/* Nav links get a soft glass pill on hover/active without changing layout
+   width (the highlight is a pseudo-element, so the 9-link bar never grows). */
+[data-glass="on"] .nav-link {
+  position: relative;
+  z-index: 0;
+  border-radius: 999px;
+}
+
+[data-glass="on"] .nav-link::before {
+  content: '';
+  position: absolute;
+  inset: -6px -7px;
+  z-index: -1;
+  border-radius: 999px;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
+  opacity: 0;
+  transition: opacity 0.2s var(--lg-ease);
+}
+
+[data-glass="on"] .nav-link:hover::before,
+[data-glass="on"] .nav-link.active::before {
+  opacity: 1;
+}
+
+[data-glass="on"] .nav-link:hover {
+  color: var(--gold-600);
+}
+
+/* Small chrome controls: language pill and mobile menu button. */
+[data-glass="on"] .lang-toggle-btn,
+[data-glass="on"] .mobile-menu-toggle,
+[data-glass="on"] .mobile-popup-lang-btn,
+[data-glass="on"] .mobile-popup-close-btn {
+  background: rgba(255, 255, 255, 0.62);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: var(--lg-blur-soft);
+  backdrop-filter: var(--lg-blur-soft);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: background-color 0.2s var(--lg-ease),
+              border-color 0.2s var(--lg-ease),
+              color 0.2s var(--lg-ease);
+}
+
+[data-glass="on"] .lang-toggle-btn:hover,
+[data-glass="on"] .mobile-menu-toggle:hover,
+[data-glass="on"] .mobile-popup-lang-btn:hover {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: var(--gold-600);
+}
+
+[data-glass="on"] .mobile-popup-close-btn:hover {
+  background: rgba(254, 226, 226, 0.8);
+  border-color: rgba(254, 202, 202, 0.9);
+}
+
+/* Scroll-edge: content dissolves as it passes under the bar. */
+[data-glass="on"] .lg-scroll-edge {
+  position: sticky;
+  top: var(--site-header-h);
+  z-index: 999;
+  height: 28px;
+  margin-bottom: -28px;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   Mobile navigation sheet
+   -------------------------------------------------------------------------- */
+
+[data-glass="on"] .mobile-popup-card {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  border: 0.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
+    0 24px 70px rgba(15, 23, 42, 0.28);
+}
+
+[data-glass="on"] .mobile-popup-header {
+  background: transparent;
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-glass="on"] .mobile-popup-link {
+  background: rgba(255, 255, 255, 0.42);
+  border: 0.5px solid rgba(255, 255, 255, 0.62);
+}
+
+[data-glass="on"] .mobile-popup-link:hover,
+[data-glass="on"] .mobile-popup-link:active {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+[data-glass="on"] .mobile-popup-link.active {
+  background: var(--lg-warm);
+  border-color: rgba(245, 158, 11, 0.28);
+  border-left: 3px solid var(--gold-500);
+}
+
+/* --------------------------------------------------------------------------
+   Floating controls + dealer dialog
+   -------------------------------------------------------------------------- */
+
+[data-glass="on"] .floating-scroll-top-btn {
+  background: rgba(255, 255, 255, 0.62);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: var(--lg-blur-soft);
+  backdrop-filter: var(--lg-blur-soft);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.4),
+    0 8px 24px rgba(15, 23, 42, 0.14);
+  transition: background-color 0.2s var(--lg-ease),
+              border-color 0.2s var(--lg-ease),
+              color 0.2s var(--lg-ease),
+              transform 0.2s var(--lg-ease),
+              box-shadow 0.2s var(--lg-ease);
+}
+
+[data-glass="on"] .floating-scroll-top-btn:hover {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: var(--gold-600);
+  box-shadow:
+    inset 0 0.5px 0 #ffffff,
+    0 12px 30px rgba(245, 158, 11, 0.22);
+}
+
+/* Lower the tint while refraction.js bends the backdrop. */
+[data-glass="on"] .floating-scroll-top-btn.is-refracting {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+[data-glass="on"] .floating-whatsapp-btn {
+  background: linear-gradient(145deg, rgba(52, 226, 128, 0.96), rgba(22, 190, 92, 0.96));
+  box-shadow: 0 8px 22px rgba(37, 211, 102, 0.38);
+}
+
+[data-glass="on"] .floating-dealer-modal {
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: saturate(180%) blur(26px);
+  backdrop-filter: saturate(180%) blur(26px);
+  border: 0.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
+    0 20px 50px rgba(15, 23, 42, 0.22);
+}
+
+[data-glass="on"] .popup-dealer-item {
+  background: rgba(255, 255, 255, 0.45);
+  border: 0.5px solid rgba(255, 255, 255, 0.72);
+}
+
+[data-glass="on"] .popup-dealer-item:hover {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(245, 158, 11, 0.28);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+/* Gold CTAs get a liquid highlight so they sit in the same material family. */
+[data-glass="on"] .btn-primary {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 4px 14px rgba(245, 158, 11, 0.3);
+}
+
+[data-glass="on"] .btn-primary:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 22px rgba(245, 158, 11, 0.4);
+}
+
+/* --------------------------------------------------------------------------
+   Accessibility + engine fallbacks (part of the language, not an extra)
+   -------------------------------------------------------------------------- */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-glass="on"] .site-header,
+  [data-glass="on"] .site-header.header-scrolled,
+  [data-glass="on"] .mobile-popup-card,
+  [data-glass="on"] .floating-dealer-modal,
+  [data-glass="on"] .floating-scroll-top-btn,
+  [data-glass="on"] .lang-toggle-btn,
+  [data-glass="on"] .mobile-menu-toggle {
+    background: var(--lg-glass-solid) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass="on"] .site-header,
+  [data-glass="on"] .site-header.header-scrolled,
+  [data-glass="on"] .mobile-popup-card,
+  [data-glass="on"] .floating-dealer-modal,
+  [data-glass="on"] .floating-scroll-top-btn,
+  [data-glass="on"] .lang-toggle-btn,
+  [data-glass="on"] .mobile-menu-toggle,
+  [data-glass="on"] .mobile-popup-lang-btn,
+  [data-glass="on"] .mobile-popup-close-btn {
+    background: var(--lg-glass-solid) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  [data-glass="on"] .lg-scroll-edge {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  [data-glass="on"] .site-header,
+  [data-glass="on"] .site-header.header-scrolled,
+  [data-glass="on"] .mobile-popup-card,
+  [data-glass="on"] .floating-dealer-modal {
+    background: var(--lg-glass-solid) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Dark theme (the site keeps dormant dark tokens; keep the chrome coherent)
+   -------------------------------------------------------------------------- */
+
+[data-theme="dark"][data-glass="on"] .site-header {
+  background: rgba(19, 19, 22, 0.7) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"][data-glass="on"] .site-header.header-scrolled {
+  background: rgba(19, 19, 22, 0.84) !important;
+}
+
+[data-theme="dark"][data-glass="on"] .nav-link::before {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"][data-glass="on"] .lang-toggle-btn,
+[data-theme="dark"][data-glass="on"] .mobile-menu-toggle,
+[data-theme="dark"][data-glass="on"] .mobile-popup-card,
+[data-theme="dark"][data-glass="on"] .floating-dealer-modal,
+[data-theme="dark"][data-glass="on"] .floating-scroll-top-btn {
+  background: rgba(28, 28, 32, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"][data-glass="on"] .mobile-popup-header,
+[data-theme="dark"][data-glass="on"] .mobile-popup-link,
+[data-theme="dark"][data-glass="on"] .popup-dealer-item {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Accessibility settings win over the dark palette too. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-theme="dark"][data-glass="on"] .site-header,
+  [data-theme="dark"][data-glass="on"] .site-header.header-scrolled,
+  [data-theme="dark"][data-glass="on"] .mobile-popup-card,
+  [data-theme="dark"][data-glass="on"] .floating-dealer-modal,
+  [data-theme="dark"][data-glass="on"] .floating-scroll-top-btn,
+  [data-theme="dark"][data-glass="on"] .lang-toggle-btn,
+  [data-theme="dark"][data-glass="on"] .mobile-menu-toggle {
+    background: #1d1d20 !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

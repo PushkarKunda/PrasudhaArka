@@ -4,17 +4,54 @@ import { WhatsAppIcon } from '../WhatsAppIcon';
 import { calculateSolarSpecs } from '../../../data/tariffs';
 import './QuickQuoteCard.css';
 
+// Telangana districts / cities and common Hyderabad localities. Anything else
+// is treated as Andhra Pradesh, which matches the rest of the site's service
+// area. Telugu spellings are included because the location field is free text.
+const TELANGANA_HINTS = [
+  'telangana', 'తెలంగాణ',
+  'hyderabad', 'హైదరాబాద్', 'secunderabad', 'సికింద్రాబాద్',
+  'tukkuguda', 'తుక్కుగూడ', 'gachibowli', 'kukatpally', 'shamshabad',
+  'warangal', 'వరంగల్', 'hanamkonda', 'హనుమకొండ',
+  'karimnagar', 'కరీంనగర్', 'nizamabad', 'నిజామాబాద్',
+  'khammam', 'ఖమ్మం', 'mahbubnagar', 'మహబూబ్‌నగర్',
+  'nalgonda', 'నల్గొండ', 'adilabad', 'ఆదిలాబాద్',
+  'suryapet', 'సూర్యాపేట', 'siddipet', 'సిద్దిపేట',
+  'medak', 'మెదక్', 'nirmal', 'నిర్మల్',
+  'kamareddy', 'కామారెడ్డి', 'jagtial', 'జగిత్యాల',
+  'peddapalli', 'పెద్దపల్లి', 'mancherial', 'మంచిర్యాల',
+  'kothagudem', 'కొత్తగూడెం', 'bhadradri', 'భద్రాద్రి',
+  'wanaparthy', 'వనపర్తి', 'gadwal', 'గద్వాల',
+  'nagarkurnool', 'నాగర్‌కర్నూల్', 'jogulamba', 'జోగులాంబ',
+  'medchal', 'మేడ్చల్', 'malkajgiri', 'మల్కాజ్‌గిరి',
+  'rangareddy', 'రంగారెడ్డి', 'vikarabad', 'వికారాబాద్',
+  'sangareddy', 'సంగారెడ్డి', 'jangaon', 'జనగాం',
+  'bhongir', 'భువనగిరి', 'yadadri', 'యాదాద్రి',
+];
+
+const inferStateFromLocation = (location) => {
+  const value = (location || '').trim().toLowerCase();
+  if (!value) return null;
+  return TELANGANA_HINTS.some((hint) => value.includes(hint.toLowerCase())) ? 'TS' : 'AP';
+};
+
 export const QuickQuoteCard = ({ lang, t }) => {
   const [bill, setBill] = useState(3000);
   const [location, setLocation] = useState('');
   const [propType, setPropType] = useState('residential');
   const [dealer, setDealer] = useState('sudhakar');
 
+  // Infer the DISCOM from the typed location; fall back to the selected
+  // dealer's region so an empty field is not always charged AP tariffs.
+  const inferredState = inferStateFromLocation(location);
+  const stateKey = inferredState || (dealer === 'sudhakar' ? 'TS' : 'AP');
+
   const specs = calculateSolarSpecs({
     billAmount: bill,
     calcMode: 'bill',
+    state: stateKey,
     propType,
-    panelType: 'dcr'
+    // Non-residential connections are not eligible for DCR/subsidy systems.
+    panelType: propType === 'residential' ? 'dcr' : 'nondcr'
   });
 
   const handleRedirectToInquiry = (e) => {
@@ -22,7 +59,7 @@ export const QuickQuoteCard = ({ lang, t }) => {
 
     // Map recommended kW to category select options in contact form
     const recKw = specs.recommendedKW || 3;
-    const mappedCap = recKw >= 5 ? '5kW' : recKw >= 3 ? '3kW' : recKw >= 2 ? '2kW' : '1kW';
+    const mappedCap = recKw >= 10 ? '10kW+' : recKw >= 5 ? '5kW' : recKw >= 3 ? '3kW' : recKw >= 2 ? '2kW' : '1kW';
 
     // Dispatch event to pre-populate contact inquiry form
     window.dispatchEvent(new CustomEvent('prefillInquiryForm', {
@@ -176,6 +213,14 @@ export const QuickQuoteCard = ({ lang, t }) => {
 
         {/* Quick Result Preview Box */}
         <div className="quick-result-box">
+          <div className="result-stat-row">
+            <span className="stat-name">{lang === 'te' ? 'అంచనా టారిఫ్' : 'Estimated Tariff'}</span>
+            <span className="stat-val">
+              {stateKey === 'TS'
+                ? (lang === 'te' ? 'తెలంగాణ (TSSPDCL)' : 'Telangana (TSSPDCL)')
+                : (lang === 'te' ? 'ఆంధ్రప్రదేశ్ (APSPDCL)' : 'Andhra Pradesh (APSPDCL)')}
+            </span>
+          </div>
           <div className="result-stat-row">
             <span className="stat-name">{lang === 'te' ? 'సిఫార్సు సామర్థ్యం' : 'Recommended Capacity'}</span>
             <span className="stat-val text-gold">{specs.recommendedKW} kW</span>

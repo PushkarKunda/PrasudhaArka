@@ -266,15 +266,19 @@ export const calculateElectricityBill = ({
  * Convert Bill to approximate Units (reverse lookup matching original binary search)
  */
 export function billToUnits(targetBill, stateKey = 'AP', propTypeKey = 'residential') {
+  const target = Math.max(0, Number(targetBill) || 0);
   let low = 10;
-  let high = 4000;
+  // The UI allows bills up to ₹5,00,000. At the highest slab rates that is
+  // roughly 50,000 units, so a 4,000-unit ceiling silently saturated the
+  // reverse lookup and under-sized every large bill.
+  let high = 100000;
   let bestUnits = 300;
   let minDiff = Infinity;
 
   while (low <= high) {
     let mid = Math.floor((low + high) / 2);
     let bill = computeDiscomTariff(mid, stateKey, propTypeKey).totalBill;
-    let diff = Math.abs(bill - targetBill);
+    let diff = Math.abs(bill - target);
     if (diff < minDiff) {
       minDiff = diff;
       bestUnits = mid;

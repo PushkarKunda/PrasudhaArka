@@ -286,10 +286,10 @@ export const SystemPricing = ({ lang }) => {
                     >
                       {prod.isPopular && (
                         <div className="popular-top-badge">
-                          <ShinyText 
-                            text={popularText || '⭐ MOST POPULAR (MAX SUBSIDY)'} 
-                            variant="gold" 
-                            speed={3} 
+                          <ShinyText
+                            text={popularText || '⭐ MOST POPULAR (MAX SUBSIDY)'}
+                            variant="white"
+                            speed={3}
                           />
                         </div>
                       )}

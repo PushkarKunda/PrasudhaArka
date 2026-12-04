@@ -12,6 +12,7 @@ export default [
       'netlify/**',
       'functions-shared/**',
       'scripts/**',
+      'public/**',
     ],
   },
   js.configs.recommended,

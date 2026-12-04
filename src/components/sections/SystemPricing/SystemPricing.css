@@ -174,17 +174,32 @@
   top: -12px;
   left: 50%;
   transform: translateX(-50%);
-  background: #f97316;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: #c2410c;
+  background: linear-gradient(135deg, #c2410c, #9a3412);
   color: #ffffff;
   font-weight: 800;
   font-size: 0.68rem;
   padding: 3px 14px;
   border-radius: var(--radius-full);
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.3);
+  box-shadow: 0 2px 6px rgba(154, 52, 18, 0.35);
   z-index: 2;
   letter-spacing: 0.3px;
+}
+
+/* Keep the badge label solid white: the default gold/white shimmer uses a
+   transparent text fill that loses contrast against the orange badge. */
+.popular-top-badge .shiny-text {
+  background-image: linear-gradient(
+    115deg,
+    #ffffff 0%,
+    #ffffff 35%,
+    #fff7ed 50%,
+    #ffffff 60%,
+    #ffffff 70%,
+    #ffffff 100%
+  );
+  filter: drop-shadow(0 1px 1px rgba(67, 20, 7, 0.4));
 }
 
 .config-card-content {

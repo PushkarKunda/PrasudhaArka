@@ -1,15 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Admin membership. Create one document per admin UID from the Firebase
+    // console (Firestore > admins > Add document, Document ID = Auth UID) or
+    // with the Admin SDK. Clients cannot read or write this collection; the
+    // gallery rule below only needs exists().
+    match /admins/{uid} {
+      allow read, write: if false;
+    }
+
     // Admin-uploaded gallery media (images/videos via Cloudinary).
-    // Public read so visitors can view the gallery; write restricted to
-    // signed-in admin accounts.
-    // HARDENING: tighten the write rule to specific accounts (server-side,
-    // this cannot be bypassed even if the client allowlist is removed):
-    //   allow write: if request.auth.token.email == 'your-admin@email.com';
+    // Public read so visitors can view the gallery. Writes require a verified
+    // email AND an admins/{uid} document, so the check is enforced by the
+    // server and cannot be bypassed by editing the client bundle.
     match /gallery_media/{docId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     // Deny everything else by default.

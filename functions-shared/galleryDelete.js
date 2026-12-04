@@ -4,12 +4,14 @@
  * Security model:
  *  1. Caller sends their Firebase ID token (Authorization: Bearer ...).
  *  2. We verify it server-side via Firebase accounts:lookup (web API key).
- *  3. The token's email must be in the ADMIN_EMAILS allowlist.
- *  4. Only then do we destroy the asset in Cloudinary with a signed request.
+ *  3. The account's email must be verified.
+ *  4. The email or UID must be in the ADMIN_EMAILS / ADMIN_UIDS allowlist.
+ *  5. Only then do we destroy the asset in Cloudinary with a signed request.
  *
  * Server-only environment variables (set on Vercel AND Netlify):
  *  FIREBASE_WEB_API_KEY   - Firebase project Web API key
  *  ADMIN_EMAILS           - comma-separated admin emails allowed to delete
+ *  ADMIN_UIDS             - optional comma-separated admin Auth UIDs
  *  CLOUDINARY_CLOUD_NAME  - Cloudinary cloud name
  *  CLOUDINARY_API_KEY     - Cloudinary API key
  *  CLOUDINARY_API_SECRET  - Cloudinary API secret (never expose to client!)
@@ -41,16 +43,30 @@ const verifyAdminEmail = async (authorizationHeader) => {
     return { error: 'Session verification failed', status: 502 };
   }
 
-  const email = (lookup?.users?.[0]?.email || '').toLowerCase();
-  const allowed = (process.env.ADMIN_EMAILS || '')
+  const user = lookup?.users?.[0];
+  if (!user?.emailVerified) {
+    return { error: 'Email address must be verified before deleting media', status: 403 };
+  }
+
+  const email = (user.email || '').toLowerCase();
+  const uid = (user.localId || '').toLowerCase();
+
+  const allowedEmails = (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  const allowedUids = (process.env.ADMIN_UIDS || '')
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
 
-  if (!email || !allowed.length || !allowed.includes(email)) {
+  const isAllowed = (email && allowedEmails.includes(email))
+    || (uid && allowedUids.includes(uid));
+
+  if (!isAllowed) {
     return { error: 'Account is not authorized to delete media', status: 403 };
   }
-  return { email };
+  return { email, uid };
 };
 
 const destroyCloudinaryAsset = async (publicId, resourceType) => {

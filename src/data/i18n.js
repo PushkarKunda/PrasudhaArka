@@ -103,7 +103,7 @@ export const I18N = {
     monthlySavingsLabel: "నెలవారీ ఆదా అయ్యే కరెంట్ బిల్లు:",
     lifetime25YrLabel: "25 ఏళ్లలో మొత్తం ఆదా అయ్యే డబ్బు:",
     roiPaybackLabel: "పెట్టుబడి తిరిగి వచ్చే కాలం:",
-    yearsText: "సంవత్సరాలు (ఆ తర్వాత ఉచిత కరెంట్)",
+    yearsText: "సంవత్సరాలు",
     btnSendCalcWhatsApp: "ఈ ప్లాన్ వాట్సాప్‌లో పంపండి",
 
     // Brands
@@ -310,7 +310,7 @@ export const I18N = {
     monthlySavingsLabel: "Estimated Monthly Savings:",
     lifetime25YrLabel: "25-Year Cumulative Lifetime Savings:",
     roiPaybackLabel: "Payback ROI Timeline:",
-    yearsText: "Years (Free Electricity Thereafter)",
+    yearsText: "Years",
     btnSendCalcWhatsApp: "Send This Solar Plan to WhatsApp",
 
     // Brands

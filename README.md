@@ -134,9 +134,23 @@ npm run preview
 
 Copy `.env.example` → `.env`:
 
-**Client (`VITE_*` — required):** `VITE_FIREBASE_*` (Firestore gallery + admin auth), `VITE_CLOUDINARY_CLOUD_NAME` + `VITE_CLOUDINARY_UPLOAD_PRESET` (unsigned admin uploads — set the preset to *Restricted* in Cloudinary), and `VITE_ADMIN_EMAILS` (comma-separated emails/UIDs allowed into `/admin`; unset = open with a console warning).
+**Client (`VITE_*` — required):** `VITE_FIREBASE_*` (Firestore gallery + admin auth), `VITE_CLOUDINARY_CLOUD_NAME` + `VITE_CLOUDINARY_UPLOAD_PRESET` (unsigned admin uploads — restrict the preset's allowed formats, max file size, and upload folder in Cloudinary; fully signed uploads need a server-side signing endpoint), and `VITE_ADMIN_EMAILS` (comma-separated emails/UIDs that should see `/admin`; this is a UX filter only, not the security boundary).
 
-**Server-only (optional — set on Vercel *and* Netlify, never `VITE_`):** `FIREBASE_WEB_API_KEY`, `ADMIN_EMAILS`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. These power `/api/gallery-delete`, which destroys the Cloudinary asset when the admin deletes a gallery item. Without them the site works fine — deletes just leave the Cloudinary file behind.
+**Server-only (optional — set on Vercel *and* Netlify, never `VITE_`):** `FIREBASE_WEB_API_KEY`, `ADMIN_EMAILS` / `ADMIN_UIDS`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. These power `/api/gallery-delete`, which destroys the Cloudinary asset when the admin deletes a gallery item. Without them the site works fine — deletes just leave the Cloudinary file behind.
+
+### Admin gallery setup (Firestore)
+
+Gallery writes are gated by `firestore.rules`, not by the client bundle:
+
+1. Deploy the rules: `firebase deploy --only firestore:rules`.
+2. Sign in once at `/admin` with the admin account and verify its email in Firebase Authentication.
+3. Copy the account's **UID** from Authentication → Users.
+4. In Firestore, create a document at `admins/{UID}` (for example `{ "role": "admin" }`). This collection is locked to the Firebase console / Admin SDK — clients cannot read or write it.
+5. Optional: put the same email/UID in `VITE_ADMIN_EMAILS` so other signed-in accounts never see the admin UI. Even without it, Firestore rejects their writes.
+
+`gallery_media` writes require **both** a verified email and an `admins/{uid}` document. Deleting a gallery item from the UI also calls `/api/gallery-delete`; that endpoint additionally requires the caller's email/UID to be in the server-side `ADMIN_EMAILS` / `ADMIN_UIDS` allowlist.
+
+> **Upload signing follow-up:** the admin upload still uses an unsigned Cloudinary preset. Restrict that preset in Cloudinary (allowed formats, max size, folder), or add a signed-upload serverless endpoint if you need to prevent uploads outside `/admin`.
 
 ---
 

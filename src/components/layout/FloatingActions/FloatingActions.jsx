@@ -87,6 +87,16 @@ export const FloatingActions = ({ lang }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // The scroll-top button mounts only after the user scrolls, so re-scan for
+  // [data-refract] elements once it exists and let the lensing filter attach.
+  useEffect(() => {
+    if (!showScrollTop) return undefined;
+    const raf = window.requestAnimationFrame(() => {
+      window.LiquidGlassRefraction?.refresh?.();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [showScrollTop]);
+
   return (
     <div className="floating-actions-container">
       {/* WhatsApp Dealer Floating Modal/Popup */}
@@ -213,6 +223,8 @@ export const FloatingActions = ({ lang }) => {
           <Magnet magnetStrength={0.28} padding={20}>
             <motion.button
               className="floating-scroll-top-btn"
+              data-refract="0.9"
+              data-refract-bezel="10"
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}

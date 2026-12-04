@@ -35,9 +35,11 @@ export function AdminPanel() {
     };
   }, []);
 
-  // Optional allowlist: when VITE_ADMIN_EMAILS (comma-separated emails
-  // and/or UIDs) is configured, only those Firebase accounts get in.
-  // When unset, any signed-in account works (legacy behavior).
+  // UX-only allowlist: when VITE_ADMIN_EMAILS (comma-separated emails and/or
+  // UIDs) is configured, only those Firebase accounts see the panel. This is
+  // not a security boundary — Firestore rules require a verified email AND an
+  // admins/{uid} document for writes. When unset, any signed-in account can
+  // see the panel, but its writes will still be rejected by Firestore.
   const isAuthorizedAdmin = (user) => {
     const raw = import.meta.env.VITE_ADMIN_EMAILS;
     if (!raw || !raw.trim()) {
@@ -180,7 +182,11 @@ export function AdminPanel() {
     } catch (err) {
       console.error('Upload error:', err);
       setUploading(false);
-      alert('Failed to upload file. Check console.');
+      if (err?.code === 'permission-denied') {
+        alert('This account is not authorized to modify the gallery. Ask the site owner to add your Auth UID to the Firestore admins collection.');
+      } else {
+        alert('Failed to upload file. Check console.');
+      }
     }
   };
 
@@ -190,7 +196,9 @@ export function AdminPanel() {
       await deleteDoc(doc(db, 'gallery_media', id));
     } catch (err) {
       console.error('Delete error:', err);
-      alert('Error deleting media from database.');
+      alert(err?.code === 'permission-denied'
+        ? 'This account is not authorized to delete gallery media. Ask the site owner to add your Auth UID to the Firestore admins collection.'
+        : 'Error deleting media from database.');
       return;
     }
 
